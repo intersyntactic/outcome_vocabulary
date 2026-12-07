@@ -25,12 +25,12 @@ sealed class Outcome<O> {
 
   /// The outcome [json] holds, its output read by [outputFromJson]. A
   /// [FormatException] when [json] is not an object, and a
-  /// [JsonFieldException] when a required field is missing, of the wrong type, one
-  /// this kind does not have, not a JSON value, or nested too deep. Its field
-  /// is a path of key names, which can include a key the input chose, but no
-  /// value from it. A [JsonFieldException] from [outputFromJson] is rethrown
-  /// with its field under `output` or `done`; anything else it throws passes
-  /// through as thrown.
+  /// [JsonFieldException] when a required field is missing, of the wrong
+  /// type, one this kind does not have, not a JSON value, or nested too deep.
+  /// Its field is a path of key names, which can include a key the input
+  /// chose, but no value from it. A [JsonFieldException] from
+  /// [outputFromJson] is rethrown with its field under `output` or `done`;
+  /// anything else it throws passes through as thrown.
   factory Outcome.fromJson(
     Object? json,
     O Function(Object? json) outputFromJson,

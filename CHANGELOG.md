@@ -4,6 +4,9 @@
 
 - **Breaking:** an outcome whose `kind` is `refused` no longer reads; it
   is refused on `kind` like any other unknown kind.
+- **Breaking:** a `ran` with no `output` key is refused on `output`. It
+  used to reach the output decoder as null, so a decoder that accepts null
+  read it as a finished run with a null output.
 - `Outcome.fromJson` given something that is not a JSON object throws
   `FormatException('an outcome is a JSON object')`, without the value it
   was given.

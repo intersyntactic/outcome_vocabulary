@@ -89,6 +89,13 @@ void main() {
       expect(() => _read({'kind': 'nothingRan'}), _refusing('why'));
     });
 
+    test('a missing output, before its decoder sees a null', () {
+      expect(
+        () => Outcome<Object?>.fromJson({'kind': 'ran'}, (json) => json),
+        _refusing('output'),
+      );
+    });
+
     test('a value that is not an object, without repeating it', () {
       expect(
         () => _read('a secret held in a log'),

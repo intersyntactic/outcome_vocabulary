@@ -25,11 +25,12 @@ sealed class Outcome<O> {
 
   /// The outcome [json] holds, its output read by [outputFromJson]. A
   /// [FormatException] when [json] is not an object, and a
-  /// [JsonFieldException] naming the field when a field is missing, of the
-  /// wrong type, one this kind does not have, not a JSON value, or nested
-  /// too deep. That field is a key from [json], so the exception can carry
-  /// a key the input chose, but no value from it. An exception
-  /// [outputFromJson] throws passes through with whatever it carries.
+  /// [JsonFieldException] when a field is missing, of the wrong type, one
+  /// this kind does not have, not a JSON value, or nested too deep. Its field
+  /// is a path of key names, which can include a key the input chose, but no
+  /// value from it. A [JsonFieldException] from [outputFromJson] is rethrown
+  /// with its field under `output` or `done`; anything else it throws passes
+  /// through as thrown.
   factory Outcome.fromJson(
     Object? json,
     O Function(Object? json) outputFromJson,
@@ -40,7 +41,13 @@ sealed class Outcome<O> {
     return object.strictly(
       (r) => switch (r.oneOf('kind', _OutcomeKind.values, (k) => k.wire)) {
         _OutcomeKind.ran => Ran(
-          _output('output', r.raw('output'), outputFromJson),
+          _output(
+            'output',
+            r.has('output')
+                ? r.raw('output')
+                : throw JsonFieldException('output', 'present'),
+            outputFromJson,
+          ),
         ),
         _OutcomeKind.nothingRan => NothingRan(r.string('why')),
         _OutcomeKind.stoppedPartway => StoppedPartway(

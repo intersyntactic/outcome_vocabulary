@@ -21,6 +21,11 @@
   `Outcome<Object?>.fromJson(…)`; read an output kept unread as
   `Outcome<JsonValue>`. `Outcome<Object?>` still works as the type of an
   outcome of any program, as a parameter, field or stream element.
+- **Breaking:** a `StoppedPartway` whose `done` is unknown is written with
+  no `done` key. A `done` that is there, even as null, is the finished
+  steps' output and goes to `outputFromJson`, as `Ran`'s `output` does.
+  It used to be written as `done: null`, which an output written as null
+  also produced, so a finished step could read back as unknown.
 - Given something that is not a JSON object, `Outcome.fromJson` throws a
   `JsonFieldException` ("the value is not an object") that does not carry
   the value. A field this kind does not have is refused at the object

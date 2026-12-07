@@ -7,8 +7,9 @@ sealed class Outcome<O extends Object> {
   const Outcome();
 
   /// This outcome's JSON, its output as [outputToJson] makes it. The kind is
-  /// under `kind`; a [StoppedPartway] whose [StoppedPartway.done] is unknown
-  /// carries `done` as null.
+  /// under `kind`. A [StoppedPartway] whose [StoppedPartway.done] is unknown
+  /// has no `done`, so a `done` that is there, even as null, is always the
+  /// output of finished steps.
   JsonObject toJson(Object? Function(O output) outputToJson) => switch (this) {
     Ran(:final output) => .of({
       'kind': _OutcomeKind.ran.wire,
@@ -21,7 +22,7 @@ sealed class Outcome<O extends Object> {
     StoppedPartway(:final why, :final done) => .of({
       'kind': _OutcomeKind.stoppedPartway.wire,
       'why': why,
-      'done': done == null ? null : outputToJson(done),
+      if (done != null) 'done': outputToJson(done),
     }),
   };
 
@@ -41,10 +42,7 @@ sealed class Outcome<O extends Object> {
       _OutcomeKind.nothingRan => NothingRan(r.string('why')),
       _OutcomeKind.stoppedPartway => StoppedPartway(
         why: r.string('why'),
-        done: switch (r.valueOrNull('done')) {
-          final done? => outputFromJson(done),
-          null => null,
-        },
+        done: r.has('done') ? outputFromJson(r.value('done')) : null,
       ),
     },
   );
@@ -93,6 +91,7 @@ final class StoppedPartway<O extends Object> extends Outcome<O> {
   /// responses to the requests already answered. The step it stopped in,
   /// whose effect may be unknown, is [why]'s to describe, never left out by
   /// making this null. Null means only that which steps finished isn't
-  /// known: since [O] is non-null, no output of finished steps is null.
+  /// known: since [O] is non-null, no output of finished steps is null, and
+  /// in JSON it is the absence of `done`, never a `done` of null.
   final O? done;
 }

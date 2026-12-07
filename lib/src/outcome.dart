@@ -1,7 +1,9 @@
 import 'package:checked_json/checked_json.dart';
 
 /// What became of an action, split on one question: did the world change?
-sealed class Outcome<O> {
+/// Its output type [O] is never nullable, so a null [StoppedPartway.done]
+/// has only one meaning.
+sealed class Outcome<O extends Object> {
   const Outcome();
 
   /// This outcome's JSON, its output as [outputToJson] makes it. The kind is
@@ -60,7 +62,7 @@ enum _OutcomeKind {
 }
 
 /// It ran, and gave [output].
-final class Ran<O> extends Outcome<O> {
+final class Ran<O extends Object> extends Outcome<O> {
   const Ran(this.output);
 
   final O output;
@@ -82,7 +84,7 @@ final class NothingRan extends Outcome<Never> {
 
 /// It started and stopped before the end, for [why]. Never safe to retry as
 /// if nothing ran.
-final class StoppedPartway<O> extends Outcome<O> {
+final class StoppedPartway<O extends Object> extends Outcome<O> {
   const StoppedPartway({required this.why, required this.done});
 
   final String why;
@@ -90,6 +92,7 @@ final class StoppedPartway<O> extends Outcome<O> {
   /// The output of the steps that finished before it stopped, such as the
   /// responses to the requests already answered. The step it stopped in,
   /// whose effect may be unknown, is [why]'s to describe, never left out by
-  /// making this null. Null only when which steps finished isn't known.
+  /// making this null. Null means only that which steps finished isn't
+  /// known: since [O] is non-null, no output of finished steps is null.
   final O? done;
 }

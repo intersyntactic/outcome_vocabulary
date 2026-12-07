@@ -13,6 +13,14 @@
   (`result.output.text`). Wrap a plain decoded value with
   `JsonValue.parse`; read an output with its `as` readers
   (`output.asString()`).
+- **Breaking:** `Outcome`, `Ran` and `StoppedPartway` take only a
+  non-null output type (`O extends Object`), so a `StoppedPartway` whose
+  `done` is null always means which steps finished isn't known, never a
+  finished step whose output was null. Making one with a nullable output
+  type no longer compiles: `Ran<String?>(…)`, or
+  `Outcome<Object?>.fromJson(…)`; read an output kept unread as
+  `Outcome<JsonValue>`. `Outcome<Object?>` still works as the type of an
+  outcome of any program, as a parameter, field or stream element.
 - Given something that is not a JSON object, `Outcome.fromJson` throws a
   `JsonFieldException` ("the value is not an object") that does not carry
   the value. A field this kind does not have is refused at the object

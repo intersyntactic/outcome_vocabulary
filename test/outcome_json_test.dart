@@ -96,9 +96,9 @@ void main() {
 
     test('a missing output, before its decoder sees a null', () {
       expect(
-        () => Outcome<Object?>.fromJson(
+        () => Outcome<JsonValue>.fromJson(
           JsonValue.parse({'kind': 'ran'}),
-          (output) => output.toJson(),
+          (output) => output,
         ),
         _refusing('output'),
       );

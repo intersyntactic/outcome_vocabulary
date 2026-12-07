@@ -62,13 +62,6 @@ void main() {
     expect(stopped.done, isNull);
   });
 
-  test('reads an old "refused" as StoppedPartway, never NothingRan', () {
-    final stopped =
-        _read({'kind': 'refused', 'why': 'denied'}) as StoppedPartway<String>;
-    expect(stopped.why, 'denied');
-    expect(stopped.done, isNull);
-  });
-
   group('refuses', () {
     test('an unknown kind', () {
       expect(() => _read({'kind': 'skipped'}), _refusing('kind'));
@@ -86,18 +79,25 @@ void main() {
         () => _read({'kind': 'nothingRan', 'why': 'denied', 'done': null}),
         _refusing('done'),
       );
-      expect(
-        () => _read({'kind': 'refused', 'why': 'denied', 'done': 'half'}),
-        _refusing('done'),
-      );
     });
 
     test('a missing why', () {
       expect(() => _read({'kind': 'nothingRan'}), _refusing('why'));
     });
 
-    test('a value that is not an object', () {
-      expect(() => _read('ran'), throwsFormatException);
+    test('a value that is not an object, without repeating it', () {
+      expect(
+        () => _read('a secret held in a log'),
+        throwsA(
+          isA<FormatException>()
+              .having(
+                (e) => e.message,
+                'message',
+                'an outcome is a JSON object',
+              )
+              .having((e) => e.toString(), 'text', isNot(contains('secret'))),
+        ),
+      );
     });
 
     test('a bad output, named from the outcome', () {

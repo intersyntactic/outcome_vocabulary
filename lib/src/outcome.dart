@@ -33,7 +33,7 @@ sealed class Outcome<O> {
   ) {
     final object =
         JsonObject.parse(json) ??
-        (throw FormatException('not an outcome: $json'));
+        (throw const FormatException('an outcome is a JSON object'));
     return object.strictly(
       (r) => switch (r.oneOf('kind', _OutcomeKind.values, (k) => k.wire)) {
         _OutcomeKind.ran => Ran(
@@ -46,12 +46,6 @@ sealed class Outcome<O> {
             null => null,
             final done => _output('done', done, outputFromJson),
           },
-        ),
-        // Recorded before the split, so it may have been either: it reads as
-        // the one never safe to retry, with what it had done unknown.
-        _OutcomeKind.refused => StoppedPartway(
-          why: r.string('why'),
-          done: null,
         ),
       },
     );
@@ -76,11 +70,7 @@ sealed class Outcome<O> {
 enum _OutcomeKind {
   ran('ran'),
   nothingRan('nothingRan'),
-  stoppedPartway('stoppedPartway'),
-
-  /// Written before [NothingRan] and [StoppedPartway] were told apart; read,
-  /// never written.
-  refused('refused');
+  stoppedPartway('stoppedPartway');
 
   const _OutcomeKind(this.wire);
 

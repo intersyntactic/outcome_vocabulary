@@ -2,7 +2,7 @@ name: is_outcome_vocabulary
 description: >-
   What became of an action: it ran, nothing ran, or it stopped partway,
   with its strict JSON.
-version: 0.2.0
+version: 0.3.0
 repository: https://github.com/intersyntactic/outcome_vocabulary
 
 environment:

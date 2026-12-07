@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- **Breaking:** an outcome whose `kind` is `refused` no longer reads; it
+  is refused on `kind` like any other unknown kind.
+- `Outcome.fromJson` given something that is not a JSON object throws
+  `FormatException('an outcome is a JSON object')`, without the value it
+  was given.
+
 ## 0.2.0
 
 - **Breaking:** `encodeOutcome` / `decodeOutcome` are gone. An `Outcome`

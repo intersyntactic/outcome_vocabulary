@@ -79,6 +79,10 @@ void main() {
         () => _read({'kind': 'nothingRan', 'why': 'denied', 'done': null}),
         _refusing('done'),
       );
+      expect(
+        () => _read({'kind': 'ran', 'output': 'x', 'why': 'denied'}),
+        _refusing('why'),
+      );
     });
 
     test('a missing why', () {

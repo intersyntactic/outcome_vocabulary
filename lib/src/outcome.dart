@@ -26,7 +26,10 @@ sealed class Outcome<O> {
   /// The outcome [json] holds, its output read by [outputFromJson]. A
   /// [FormatException] when [json] is not an object, and a
   /// [JsonFieldException] naming the field when a field is missing, of the
-  /// wrong type, or one this kind does not have.
+  /// wrong type, one this kind does not have, not a JSON value, or nested
+  /// too deep. That field is a key from [json], so the exception can carry
+  /// a key the input chose, but no value from it. An exception
+  /// [outputFromJson] throws passes through with whatever it carries.
   factory Outcome.fromJson(
     Object? json,
     O Function(Object? json) outputFromJson,

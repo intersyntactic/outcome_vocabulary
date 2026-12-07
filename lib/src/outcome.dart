@@ -24,56 +24,28 @@ sealed class Outcome<O> {
   };
 
   /// The outcome [json] holds, its output read by [outputFromJson]. A
-  /// [FormatException] when [json] is not an object, and a
-  /// [JsonFieldException] when a required field is missing, of the wrong
-  /// type, one this kind does not have, not a JSON value, or nested too deep.
-  /// Its field is a path of key names, which can include a key the input
-  /// chose, but no value from it. A [JsonFieldException] from
-  /// [outputFromJson] is rethrown with its field under `output` or `done`;
-  /// anything else it throws passes through as thrown.
+  /// [JsonFieldException] when [json] is not an object, a required field is
+  /// missing or of the wrong type, or a field is one this kind does not
+  /// have. Its path starts where [json] was reached, so an outcome inside a
+  /// bigger record refuses as `result.output.text`; it names fields, never
+  /// what they held. The output reaches [outputFromJson] on its path, so a
+  /// refusal there names it too; anything else it throws passes through.
   factory Outcome.fromJson(
-    Object? json,
-    O Function(Object? json) outputFromJson,
-  ) {
-    final object =
-        JsonObject.parse(json) ??
-        (throw const FormatException('an outcome is a JSON object'));
-    return object.strictly(
-      (r) => switch (r.oneOf('kind', _OutcomeKind.values, (k) => k.wire)) {
-        _OutcomeKind.ran => Ran(
-          _output(
-            'output',
-            r.has('output')
-                ? r.raw('output')
-                : throw JsonFieldException('output', 'present'),
-            outputFromJson,
-          ),
-        ),
-        _OutcomeKind.nothingRan => NothingRan(r.string('why')),
-        _OutcomeKind.stoppedPartway => StoppedPartway(
-          why: r.string('why'),
-          done: switch (r.raw('done')) {
-            null => null,
-            final done => _output('done', done, outputFromJson),
-          },
-        ),
-      },
-    );
-  }
-
-  /// [json] read by [outputFromJson], a [JsonFieldException] it throws
-  /// named from [field]: `output.text`, not `text`.
-  static O _output<O>(
-    String field,
-    Object? json,
-    O Function(Object? json) outputFromJson,
-  ) {
-    try {
-      return outputFromJson(json);
-    } on JsonFieldException catch (e) {
-      throw JsonFieldException('$field.${e.field}', e.wanted);
-    }
-  }
+    JsonValue json,
+    O Function(JsonValue output) outputFromJson,
+  ) => json.asObject().strictly(
+    (r) => switch (r.oneOf('kind', _OutcomeKind.values, (k) => k.wire)) {
+      _OutcomeKind.ran => Ran(outputFromJson(r.value('output'))),
+      _OutcomeKind.nothingRan => NothingRan(r.string('why')),
+      _OutcomeKind.stoppedPartway => StoppedPartway(
+        why: r.string('why'),
+        done: switch (r.valueOrNull('done')) {
+          final done? => outputFromJson(done),
+          null => null,
+        },
+      ),
+    },
+  );
 }
 
 /// Which [Outcome] an outcome's JSON holds, as its `kind` names it.

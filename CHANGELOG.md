@@ -7,9 +7,16 @@
 - **Breaking:** a `ran` with no `output` key is refused on `output`. It
   used to reach the output decoder as null, so a decoder that accepts null
   read it as a finished run with a null output.
-- `Outcome.fromJson` given something that is not a JSON object throws
-  `FormatException('an outcome is a JSON object')`, without the value it
-  was given.
+- **Breaking:** depends on `checked_json` ^0.6.0. `Outcome.fromJson` takes
+  a `JsonValue` and hands `outputFromJson` a `JsonValue`, each on its path,
+  so every refusal names the whole path from where the outcome was reached
+  (`result.output.text`). Wrap a plain decoded value with
+  `JsonValue.parse`; read an output with its `as` readers
+  (`output.asString()`).
+- Given something that is not a JSON object, `Outcome.fromJson` throws a
+  `JsonFieldException` ("the value is not an object") that does not carry
+  the value. A field this kind does not have is refused at the object
+  holding it, without its key.
 
 ## 0.2.0
 

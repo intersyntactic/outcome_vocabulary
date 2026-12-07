@@ -4,21 +4,25 @@ import 'package:test/test.dart';
 
 Object? _textToJson(String output) => output;
 
-String _textFromJson(Object? json) => switch (json) {
-  final String s => s,
-  _ => throw const FormatException('not a string'),
-};
+String _textFromJson(JsonValue output) => output.asString();
 
 /// An output that is itself an object, so a refusal inside it can be seen
 /// named from the outcome.
-String _quoteFromJson(Object? json) =>
-    JsonObject.parse(json)!.strictly((r) => r.string('text'));
+String _quoteFromJson(JsonValue output) =>
+    output.asObject().strictly((r) => r.string('text'));
 
 Outcome<String> _read(Object? json) =>
-    Outcome<String>.fromJson(json, _textFromJson);
+    Outcome<String>.fromJson(JsonValue.parse(json), _textFromJson);
 
-Matcher _refusing(String field) =>
-    throwsA(isA<JsonFieldException>().having((e) => e.field, 'field', field));
+Matcher _refusing(String path) =>
+    throwsA(isA<JsonFieldException>().having((e) => '${e.path}', 'path', path));
+
+/// Refused at [path] without repeating [text], which the sender wrote there.
+Matcher _refusingWithout(String path, String text) => throwsA(
+  isA<JsonFieldException>()
+      .having((e) => '${e.path}', 'path', path)
+      .having((e) => e.toString(), 'text', isNot(contains(text))),
+);
 
 void main() {
   group('round-trips', () {
@@ -44,51 +48,69 @@ void main() {
       expect(stopped.done, 'half');
     });
 
-    test('StoppedPartway with what it had done unknown, as null', () {
+    test('StoppedPartway with what it had done unknown, as no done', () {
       final json = const StoppedPartway<String>(
         why: 'crashed',
         done: null,
       ).toJson(_textToJson);
-      expect(json, {'kind': 'stoppedPartway', 'why': 'crashed', 'done': null});
+      expect(json, {'kind': 'stoppedPartway', 'why': 'crashed'});
       expect((_read(json) as StoppedPartway<String>).done, isNull);
+    });
+
+    test('StoppedPartway whose finished steps write as null, still known', () {
+      final json = StoppedPartway<JsonValue>(
+        why: 'reset',
+        done: JsonValue.parse(null),
+      ).toJson((done) => done.toJson());
+      expect(json, {'kind': 'stoppedPartway', 'why': 'reset', 'done': null});
+      final stopped = Outcome<JsonValue>.fromJson(
+        JsonValue.parse(json),
+        (done) => done,
+      ) as StoppedPartway<JsonValue>;
+      expect(stopped.done, isA<JsonNull>());
     });
   });
 
-  test('reads a StoppedPartway with no done as done unknown', () {
-    final stopped = _read({
-      'kind': 'stoppedPartway',
-      'why': 'crashed',
-    }) as StoppedPartway<String>;
-    expect(stopped.done, isNull);
-  });
-
-  test('reads an old "refused" as StoppedPartway, never NothingRan', () {
-    final stopped =
-        _read({'kind': 'refused', 'why': 'denied'}) as StoppedPartway<String>;
-    expect(stopped.why, 'denied');
-    expect(stopped.done, isNull);
+  test('reads a done of null as an output, for its decoder to judge', () {
+    expect(
+      () => _read({'kind': 'stoppedPartway', 'why': 'crashed', 'done': null}),
+      _refusing('done'),
+    );
   });
 
   group('refuses', () {
-    test('an unknown kind', () {
-      expect(() => _read({'kind': 'skipped'}), _refusing('kind'));
+    test('an unknown kind, without repeating it', () {
+      expect(
+        () => _read({'kind': 'a secret kind'}),
+        _refusingWithout('kind', 'secret'),
+      );
     });
 
-    test('a misspelt field', () {
+    test('a field of the wrong type, without repeating it', () {
+      expect(
+        () => _read({
+          'kind': 'nothingRan',
+          'why': ['a secret why'],
+        }),
+        _refusingWithout('why', 'secret'),
+      );
+    });
+
+    test('a misspelt field, without naming it', () {
       expect(
         () => _read({'kind': 'nothingRan', 'why': 'denied', 'whyy': 'x'}),
-        _refusing('whyy'),
+        _refusingWithout('', 'whyy'),
       );
     });
 
     test('a field another kind has', () {
       expect(
         () => _read({'kind': 'nothingRan', 'why': 'denied', 'done': null}),
-        _refusing('done'),
+        _refusingWithout('', 'done'),
       );
       expect(
-        () => _read({'kind': 'refused', 'why': 'denied', 'done': 'half'}),
-        _refusing('done'),
+        () => _read({'kind': 'ran', 'output': 'x', 'why': 'denied'}),
+        _refusingWithout('', 'why'),
       );
     });
 
@@ -96,25 +118,57 @@ void main() {
       expect(() => _read({'kind': 'nothingRan'}), _refusing('why'));
     });
 
-    test('a value that is not an object', () {
-      expect(() => _read('ran'), throwsFormatException);
+    test('a missing output, before its decoder sees a null', () {
+      expect(
+        () => Outcome<JsonValue>.fromJson(
+          JsonValue.parse({'kind': 'ran'}),
+          (output) => output,
+        ),
+        _refusing('output'),
+      );
+    });
+
+    test('a value that is not an object, without repeating it', () {
+      expect(
+        () => _read('a secret held in a log'),
+        _refusingWithout('', 'secret'),
+      );
     });
 
     test('a bad output, named from the outcome', () {
       expect(
-        () => Outcome<String>.fromJson({
-          'kind': 'ran',
-          'output': {'text': 'hi', 'txt': 'hi'},
-        }, _quoteFromJson),
-        _refusing('output.txt'),
+        () => Outcome<String>.fromJson(
+          JsonValue.parse({
+            'kind': 'ran',
+            'output': {'text': 'hi', 'txt': 'hi'},
+          }),
+          _quoteFromJson,
+        ),
+        _refusingWithout('output', 'txt'),
       );
       expect(
-        () => Outcome<String>.fromJson({
-          'kind': 'stoppedPartway',
-          'why': 'reset',
-          'done': {'text': 3},
-        }, _quoteFromJson),
+        () => Outcome<String>.fromJson(
+          JsonValue.parse({
+            'kind': 'stoppedPartway',
+            'why': 'reset',
+            'done': {'text': 3},
+          }),
+          _quoteFromJson,
+        ),
         _refusing('done.text'),
+      );
+    });
+
+    test('inside a bigger record, named from where it was reached', () {
+      final record = JsonValue.parse({
+        'result': {
+          'kind': 'ran',
+          'output': {'text': 3},
+        },
+      }).asObject();
+      expect(
+        () => Outcome<String>.fromJson(record.value('result'), _quoteFromJson),
+        _refusing('result.output.text'),
       );
     });
   });

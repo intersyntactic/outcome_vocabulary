@@ -1,12 +1,15 @@
 import 'package:checked_json/checked_json.dart';
 
 /// What became of an action, split on one question: did the world change?
-sealed class Outcome<O> {
+/// Its output type [O] is never nullable, so a null [StoppedPartway.done]
+/// has only one meaning.
+sealed class Outcome<O extends Object> {
   const Outcome();
 
   /// This outcome's JSON, its output as [outputToJson] makes it. The kind is
-  /// under `kind`; a [StoppedPartway] whose [StoppedPartway.done] is unknown
-  /// carries `done` as null.
+  /// under `kind`. A [StoppedPartway] whose [StoppedPartway.done] is unknown
+  /// has no `done`, so a `done` that is there, even as null, is always the
+  /// output of finished steps.
   JsonObject toJson(Object? Function(O output) outputToJson) => switch (this) {
     Ran(:final output) => .of({
       'kind': _OutcomeKind.ran.wire,
@@ -19,68 +22,37 @@ sealed class Outcome<O> {
     StoppedPartway(:final why, :final done) => .of({
       'kind': _OutcomeKind.stoppedPartway.wire,
       'why': why,
-      'done': done == null ? null : outputToJson(done),
+      if (done != null) 'done': outputToJson(done),
     }),
   };
 
   /// The outcome [json] holds, its output read by [outputFromJson]. A
-  /// [FormatException] when [json] is not an object, and a
-  /// [JsonFieldException] naming the field when a field is missing, of the
-  /// wrong type, or one this kind does not have.
+  /// [JsonFieldException] when [json] is not an object, a required field is
+  /// missing or of the wrong type, or a field is one this kind does not
+  /// have. Its path starts where [json] was reached, so an outcome inside a
+  /// bigger record refuses as `result.output.text`; it names fields, never
+  /// what they held. The output reaches [outputFromJson] on its path, so a
+  /// refusal there names it too; anything else it throws passes through.
   factory Outcome.fromJson(
-    Object? json,
-    O Function(Object? json) outputFromJson,
-  ) {
-    final object =
-        JsonObject.parse(json) ??
-        (throw FormatException('not an outcome: $json'));
-    return object.strictly(
-      (r) => switch (r.oneOf('kind', _OutcomeKind.values, (k) => k.wire)) {
-        _OutcomeKind.ran => Ran(
-          _output('output', r.raw('output'), outputFromJson),
-        ),
-        _OutcomeKind.nothingRan => NothingRan(r.string('why')),
-        _OutcomeKind.stoppedPartway => StoppedPartway(
-          why: r.string('why'),
-          done: switch (r.raw('done')) {
-            null => null,
-            final done => _output('done', done, outputFromJson),
-          },
-        ),
-        // Recorded before the split, so it may have been either: it reads as
-        // the one never safe to retry, with what it had done unknown.
-        _OutcomeKind.refused => StoppedPartway(
-          why: r.string('why'),
-          done: null,
-        ),
-      },
-    );
-  }
-
-  /// [json] read by [outputFromJson], a [JsonFieldException] it throws
-  /// named from [field]: `output.text`, not `text`.
-  static O _output<O>(
-    String field,
-    Object? json,
-    O Function(Object? json) outputFromJson,
-  ) {
-    try {
-      return outputFromJson(json);
-    } on JsonFieldException catch (e) {
-      throw JsonFieldException('$field.${e.field}', e.wanted);
-    }
-  }
+    JsonValue json,
+    O Function(JsonValue output) outputFromJson,
+  ) => json.asObject().strictly(
+    (r) => switch (r.oneOf('kind', _OutcomeKind.values, (k) => k.wire)) {
+      _OutcomeKind.ran => Ran(outputFromJson(r.value('output'))),
+      _OutcomeKind.nothingRan => NothingRan(r.string('why')),
+      _OutcomeKind.stoppedPartway => StoppedPartway(
+        why: r.string('why'),
+        done: r.has('done') ? outputFromJson(r.value('done')) : null,
+      ),
+    },
+  );
 }
 
 /// Which [Outcome] an outcome's JSON holds, as its `kind` names it.
 enum _OutcomeKind {
   ran('ran'),
   nothingRan('nothingRan'),
-  stoppedPartway('stoppedPartway'),
-
-  /// Written before [NothingRan] and [StoppedPartway] were told apart; read,
-  /// never written.
-  refused('refused');
+  stoppedPartway('stoppedPartway');
 
   const _OutcomeKind(this.wire);
 
@@ -88,7 +60,7 @@ enum _OutcomeKind {
 }
 
 /// It ran, and gave [output].
-final class Ran<O> extends Outcome<O> {
+final class Ran<O extends Object> extends Outcome<O> {
   const Ran(this.output);
 
   final O output;
@@ -110,7 +82,7 @@ final class NothingRan extends Outcome<Never> {
 
 /// It started and stopped before the end, for [why]. Never safe to retry as
 /// if nothing ran.
-final class StoppedPartway<O> extends Outcome<O> {
+final class StoppedPartway<O extends Object> extends Outcome<O> {
   const StoppedPartway({required this.why, required this.done});
 
   final String why;
@@ -118,6 +90,8 @@ final class StoppedPartway<O> extends Outcome<O> {
   /// The output of the steps that finished before it stopped, such as the
   /// responses to the requests already answered. The step it stopped in,
   /// whose effect may be unknown, is [why]'s to describe, never left out by
-  /// making this null. Null only when which steps finished isn't known.
+  /// making this null. Null means only that which steps finished isn't
+  /// known: since [O] is non-null, no output of finished steps is null, and
+  /// in JSON it is the absence of `done`, never a `done` of null.
   final O? done;
 }

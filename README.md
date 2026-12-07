@@ -10,10 +10,13 @@ started and stopped before the end, and is never safe to retry as if
 nothing ran.
 
 `outcome.toJson(outputToJson)` and `Outcome.fromJson(json, outputFromJson)`
-carry it as JSON, the output in whatever shape its action gives it. The
-decoder is strict: a field this kind of outcome does not have, such as a
-misspelt one, is refused with a `JsonFieldException` naming it, as is one
-that is missing or of the wrong type.
+carry it as JSON, the output in whatever shape its action gives it. Both
+`json` and the output handed to `outputFromJson` are checked_json
+`JsonValue`s, so a refusal names the whole path, from wherever the outcome
+was reached: `result.output.text`. The decoder is strict: a field this kind
+of outcome does not have, such as a misspelt one, is refused with a
+`JsonFieldException` naming the object that holds it, never the key the
+sender wrote; one that is missing or of the wrong type is refused by name.
 
 It holds types and does nothing, and depends on nothing but `dart:core`
 and [checked_json](https://pub.dev/packages/checked_json).

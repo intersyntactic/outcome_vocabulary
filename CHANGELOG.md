@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.3.0
+
+- **Breaking:** an outcome whose `kind` is `refused` no longer reads; it
+  is refused on `kind` like any other unknown kind.
+- **Breaking:** a `ran` with no `output` key is refused on `output`. It
+  used to reach the output decoder as null, so a decoder that accepts null
+  read it as a finished run with a null output.
+- **Breaking:** depends on `checked_json` ^0.6.0. `Outcome.fromJson` takes
+  a `JsonValue` and hands `outputFromJson` a `JsonValue`, each on its path,
+  so every refusal names the whole path from where the outcome was reached
+  (`result.output.text`). Wrap a plain decoded value with
+  `JsonValue.parse`; read an output with its `as` readers
+  (`output.asString()`).
+- **Breaking:** `Outcome`, `Ran` and `StoppedPartway` take only a
+  non-null output type (`O extends Object`), so a `StoppedPartway` whose
+  `done` is null always means which steps finished isn't known, never a
+  finished step whose output was null. Making one with a nullable output
+  type no longer compiles: `Ran<String?>(…)`, or
+  `Outcome<Object?>.fromJson(…)`; read an output kept unread as
+  `Outcome<JsonValue>`. `Outcome<Object?>` still works as the type of an
+  outcome of any program, as a parameter, field or stream element.
+- **Breaking:** a `StoppedPartway` whose `done` is unknown is written with
+  no `done` key. A `done` that is there, even as null, is the finished
+  steps' output and goes to `outputFromJson`, as `Ran`'s `output` does.
+  It used to be written as `done: null`, which an output written as null
+  also produced, so a finished step could read back as unknown.
+- Given something that is not a JSON object, `Outcome.fromJson` throws a
+  `JsonFieldException` ("the value is not an object") that does not carry
+  the value. A field this kind does not have is refused at the object
+  holding it, without its key.
+
 ## 0.2.0
 
 - **Breaking:** `encodeOutcome` / `decodeOutcome` are gone. An `Outcome`

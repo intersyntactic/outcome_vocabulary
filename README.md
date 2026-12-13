@@ -9,6 +9,12 @@ answers it only if nothing it did is still in the world. `StoppedPartway`
 started and stopped before the end, and is never safe to retry as if
 nothing ran.
 
+`NothingRan` and `StoppedPartway` can also say what would fix the cause
+(`WhatWouldFixIt`): `wait` for an overload or rate limit, `changeSetup` for
+a bad key or missing permission, `changeRequest` for a request that would
+fail however often it was sent. Null means the program didn't say. It says
+what to change, never that running it again is safe.
+
 `outcome.toJson(outputToJson)` and `Outcome.fromJson(json, outputFromJson)`
 carry it as JSON, the output in whatever shape its action gives it. Both
 `json` and the output handed to `outputFromJson` are checked_json

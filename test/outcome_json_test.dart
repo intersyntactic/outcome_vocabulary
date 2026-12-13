@@ -71,6 +71,76 @@ void main() {
     });
   });
 
+  group('whatWouldFixIt', () {
+    test('round-trips on NothingRan', () {
+      final json = const NothingRan(
+        'rate limited',
+        whatWouldFixIt: WhatWouldFixIt.wait,
+      ).toJson(_textToJson);
+      expect(json, {
+        'kind': 'nothingRan',
+        'why': 'rate limited',
+        'whatWouldFixIt': 'wait',
+      });
+      expect((_read(json) as NothingRan).whatWouldFixIt, WhatWouldFixIt.wait);
+    });
+
+    test('round-trips every case on StoppedPartway', () {
+      for (final fix in WhatWouldFixIt.values) {
+        final json = StoppedPartway<String>(
+          why: 'api failed',
+          done: null,
+          whatWouldFixIt: fix,
+        ).toJson(_textToJson);
+        expect(json, {
+          'kind': 'stoppedPartway',
+          'why': 'api failed',
+          'whatWouldFixIt': fix.wire,
+        });
+        expect((_read(json) as StoppedPartway<String>).whatWouldFixIt, fix);
+      }
+    });
+
+    test('is left out when the program didn\'t say, and reads back null', () {
+      final json = const NothingRan('denied').toJson(_textToJson);
+      expect(json.has('whatWouldFixIt'), isFalse);
+      expect((_read(json) as NothingRan).whatWouldFixIt, isNull);
+    });
+
+    test('refuses a value it doesn\'t know, without repeating it', () {
+      expect(
+        () => _read({
+          'kind': 'nothingRan',
+          'why': 'denied',
+          'whatWouldFixIt': 'a secret fix',
+        }),
+        _refusingWithout('whatWouldFixIt', 'secret'),
+      );
+    });
+
+    test('refuses a null, since an unsaid fix has no key', () {
+      expect(
+        () => _read({
+          'kind': 'stoppedPartway',
+          'why': 'reset',
+          'whatWouldFixIt': null,
+        }),
+        _refusing('whatWouldFixIt'),
+      );
+    });
+
+    test('refuses it on a ran, which has nothing to fix', () {
+      expect(
+        () => _read({
+          'kind': 'ran',
+          'output': 'x',
+          'whatWouldFixIt': 'wait',
+        }),
+        _refusingWithout('', 'whatWouldFixIt'),
+      );
+    });
+  });
+
   test('reads a done of null as an output, for its decoder to judge', () {
     expect(
       () => _read({'kind': 'stoppedPartway', 'why': 'crashed', 'done': null}),

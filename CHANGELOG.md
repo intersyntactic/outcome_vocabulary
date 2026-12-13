@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- **Breaking:** `NothingRan` and `StoppedPartway` carry an optional
+  `whatWouldFixIt`: `wait`, `changeSetup` or `changeRequest`, or null when
+  the program didn't say. It is written under `whatWouldFixIt` only when
+  it isn't null, so an outcome that has one is refused by a 0.3 reader,
+  which refuses a field it doesn't know: readers move before writers.
+  A `whatWouldFixIt` of null, or a value it doesn't know, is refused.
+
 ## 0.3.0
 
 - **Breaking:** an outcome whose `kind` is `refused` no longer reads; it

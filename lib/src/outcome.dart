@@ -15,14 +15,16 @@ sealed class Outcome<O extends Object> {
       'kind': _OutcomeKind.ran.wire,
       'output': outputToJson(output),
     }),
-    NothingRan(:final why) => .of({
+    NothingRan(:final why, :final whatWouldFixIt) => .of({
       'kind': _OutcomeKind.nothingRan.wire,
       'why': why,
+      if (whatWouldFixIt != null) 'whatWouldFixIt': whatWouldFixIt.wire,
     }),
-    StoppedPartway(:final why, :final done) => .of({
+    StoppedPartway(:final why, :final done, :final whatWouldFixIt) => .of({
       'kind': _OutcomeKind.stoppedPartway.wire,
       'why': why,
       if (done != null) 'done': outputToJson(done),
+      if (whatWouldFixIt != null) 'whatWouldFixIt': whatWouldFixIt.wire,
     }),
   };
 
@@ -39,13 +41,43 @@ sealed class Outcome<O extends Object> {
   ) => json.asObject().strictly(
     (r) => switch (r.oneOf('kind', _OutcomeKind.values, (k) => k.wire)) {
       _OutcomeKind.ran => Ran(outputFromJson(r.value('output'))),
-      _OutcomeKind.nothingRan => NothingRan(r.string('why')),
+      _OutcomeKind.nothingRan => NothingRan(
+        r.string('why'),
+        whatWouldFixIt: _whatWouldFixIt(r),
+      ),
       _OutcomeKind.stoppedPartway => StoppedPartway(
         why: r.string('why'),
         done: r.has('done') ? outputFromJson(r.value('done')) : null,
+        whatWouldFixIt: _whatWouldFixIt(r),
       ),
     },
   );
+
+  /// The `whatWouldFixIt` [r] holds, null when it has none.
+  static WhatWouldFixIt? _whatWouldFixIt(RecordingJsonReader r) =>
+      r.has('whatWouldFixIt')
+      ? r.oneOf('whatWouldFixIt', WhatWouldFixIt.values, (w) => w.wire)
+      : null;
+}
+
+/// What would fix the cause of an outcome that didn't run to the end, as
+/// the program that answered it judged. It says what to change, never that
+/// running it again is safe: a [StoppedPartway] stays one whatever this is.
+enum WhatWouldFixIt {
+  /// Nothing to change, only time: an overloaded service, a rate limit.
+  wait('wait'),
+
+  /// The setup it ran under: a key that is wrong or revoked, a missing
+  /// permission.
+  changeSetup('changeSetup'),
+
+  /// The request itself, which would fail the same way however often it
+  /// was sent.
+  changeRequest('changeRequest');
+
+  const WhatWouldFixIt(this.wire);
+
+  final String wire;
 }
 
 /// Which [Outcome] an outcome's JSON holds, as its `kind` names it.
@@ -75,17 +107,27 @@ final class Ran<O extends Object> extends Outcome<O> {
 /// the world. If something is, such as a folder made for a write that then
 /// failed, it undoes that first or answers [StoppedPartway].
 final class NothingRan extends Outcome<Never> {
-  const NothingRan(this.why);
+  const NothingRan(this.why, {this.whatWouldFixIt});
 
   final String why;
+
+  /// What would fix [why]'s cause, null when the program didn't say.
+  final WhatWouldFixIt? whatWouldFixIt;
 }
 
 /// It started and stopped before the end, for [why]. Never safe to retry as
 /// if nothing ran.
 final class StoppedPartway<O extends Object> extends Outcome<O> {
-  const StoppedPartway({required this.why, required this.done});
+  const StoppedPartway({
+    required this.why,
+    required this.done,
+    this.whatWouldFixIt,
+  });
 
   final String why;
+
+  /// What would fix [why]'s cause, null when the program didn't say.
+  final WhatWouldFixIt? whatWouldFixIt;
 
   /// The output of the steps that finished before it stopped, such as the
   /// responses to the requests already answered. The step it stopped in,

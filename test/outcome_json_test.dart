@@ -38,6 +38,17 @@ void main() {
       expect((_read(json) as NothingRan).why, 'denied');
     });
 
+    test('Ran whose output writes as null, still a Ran', () {
+      final json = Ran<JsonValue>(JsonValue.parse(null))
+          .toJson((output) => output.toJson());
+      expect(json, {'kind': 'ran', 'output': null});
+      final ran = Outcome<JsonValue>.fromJson(
+        JsonValue.parse(json),
+        (output) => output,
+      ) as Ran<JsonValue>;
+      expect(ran.output, isA<JsonNull>());
+    });
+
     test('StoppedPartway with what it had done, typed', () {
       final json = const StoppedPartway<String>(
         why: 'connection reset',

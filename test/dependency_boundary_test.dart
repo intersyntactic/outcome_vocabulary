@@ -27,9 +27,17 @@ Iterable<StringLiteral> directiveUris(String source) sync* {
   }
 }
 
-/// A vocabulary may depend only on other vocabularies and `checked_json`.
+/// A vocabulary may depend only on other vocabularies, `checked_json`, and
+/// the leaf type packages.
 bool _allowedPackage(String name) =>
-    name.endsWith('_vocabulary') || name == 'checked_json';
+    name.endsWith('_vocabulary') ||
+    const {
+      'checked_json',
+      'is_shapes',
+      'is_content_id',
+      'is_logbook_format',
+      'is_annotation_shapes',
+    }.contains(name);
 
 bool _allowed(String target) {
   final uri = Uri.parse(target);
@@ -42,7 +50,7 @@ bool _allowed(String target) {
 }
 
 void main() {
-  test('the vocabulary imports only dart:core and other vocabularies', () {
+  test('the vocabulary imports only dart:core, vocabularies and leaf packages', () {
     final violations = <String>[];
     for (final file in Directory(
       'lib',

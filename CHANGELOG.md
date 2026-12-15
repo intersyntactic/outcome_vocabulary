@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1
+
+- Adds `outcomeOfProposedActionToJson` and `readOutcomeOfProposedAction`,
+  the body of an outcome-of-proposed-action logbook entry:
+  `{"proposed": <entry id hex>, "result": <outcome JSON>}`, moved
+  unchanged from `is_airlock_api` 0.43.0. Its kind is `is_logbook_format`'s
+  `Kind.outcomeOfProposedAction`.
+- Depends on `is_shapes` ^0.8.0, for `EntryId`.
+
 ## 0.4.0
 
 - **Breaking:** `NothingRan` and `StoppedPartway` carry an optional

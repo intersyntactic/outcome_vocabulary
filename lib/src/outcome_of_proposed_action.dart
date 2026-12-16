@@ -1,5 +1,5 @@
 import 'package:checked_json/checked_json.dart';
-import 'package:is_shapes/is_shapes.dart';
+import 'package:is_node_vocabulary/is_node_vocabulary.dart';
 
 /// The body of an outcome-of-proposed-action logbook entry, which keeps
 /// what an action an agent loop proposed came to: what it ran to, or why it
@@ -19,7 +19,9 @@ Object? outcomeOfProposedActionToJson(EntryId proposed, Object? resultAsJson) =>
 /// [body] read back as an outcome-of-proposed-action logbook entry's body:
 /// the proposal it answers and its result, which only the program that was
 /// proposed can read further. Null when [body] is not exactly one, as when
-/// the airlock kept the result of an action no loop proposed.
+/// the airlock kept the result of an action no loop proposed, or when it is
+/// JSON that `JsonObject.decode` refuses, such as one holding a
+/// noncharacter.
 ({EntryId proposed, JsonValue result})? readOutcomeOfProposedAction(
   String body,
 ) {

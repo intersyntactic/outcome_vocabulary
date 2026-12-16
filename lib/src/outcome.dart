@@ -9,7 +9,10 @@ sealed class Outcome<O extends Object> {
   /// This outcome's JSON, its output as [outputToJson] makes it. The kind is
   /// under `kind`. A [StoppedPartway] whose [StoppedPartway.done] is unknown
   /// has no `done`, so a `done` that is there, even as null, is always the
-  /// output of finished steps.
+  /// output of finished steps. A [JsonFieldException] when the why or the
+  /// output holds what JSON here refuses, such as a noncharacter (U+FDD0) or
+  /// a whole number from 2^53 up: whoever turned a program's text into this
+  /// outcome decides whether to refuse it or replace those characters first.
   JsonObject toJson(Object? Function(O output) outputToJson) => switch (this) {
     Ran(:final output) => .of({
       'kind': _OutcomeKind.ran.wire,

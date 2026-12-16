@@ -33,7 +33,6 @@ bool _allowedPackage(String name) =>
     name.endsWith('_vocabulary') ||
     const {
       'checked_json',
-      'is_shapes',
       'is_content_id',
       'is_logbook_format',
       'is_annotation_shapes',
@@ -50,24 +49,27 @@ bool _allowed(String target) {
 }
 
 void main() {
-  test('the vocabulary imports only dart:core, vocabularies and leaf packages', () {
-    final violations = <String>[];
-    for (final file in Directory(
-      'lib',
-    ).listSync(recursive: true).whereType<File>()) {
-      if (!file.path.endsWith('.dart')) continue;
-      for (final literal in directiveUris(file.readAsStringSync())) {
-        // Null when the URI is not one plain string, so cannot be checked.
-        final target = literal.stringValue;
-        if (target == null || !_allowed(target)) {
-          violations.add('${file.path}: ${target ?? literal.toSource()}');
+  test(
+    'the vocabulary imports only dart:core, vocabularies and leaf packages',
+    () {
+      final violations = <String>[];
+      for (final file in Directory(
+        'lib',
+      ).listSync(recursive: true).whereType<File>()) {
+        if (!file.path.endsWith('.dart')) continue;
+        for (final literal in directiveUris(file.readAsStringSync())) {
+          // Null when the URI is not one plain string, so cannot be checked.
+          final target = literal.stringValue;
+          if (target == null || !_allowed(target)) {
+            violations.add('${file.path}: ${target ?? literal.toSource()}');
+          }
         }
       }
-    }
-    expect(
-      violations,
-      isEmpty,
-      reason: 'a vocabulary holds types and does nothing',
-    );
-  });
+      expect(
+        violations,
+        isEmpty,
+        reason: 'a vocabulary holds types and does nothing',
+      );
+    },
+  );
 }

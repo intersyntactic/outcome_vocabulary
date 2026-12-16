@@ -142,11 +142,7 @@ void main() {
 
     test('refuses it on a ran, which has nothing to fix', () {
       expect(
-        () => _read({
-          'kind': 'ran',
-          'output': 'x',
-          'whatWouldFixIt': 'wait',
-        }),
+        () => _read({'kind': 'ran', 'output': 'x', 'whatWouldFixIt': 'wait'}),
         _refusingWithout('', 'whatWouldFixIt'),
       );
     });
@@ -252,5 +248,12 @@ void main() {
         _refusing('result.output.text'),
       );
     });
+  });
+
+  test('refuses to write a why holding a noncharacter, at its path', () {
+    expect(
+      () => const NothingRan('bad \uFDD0').toJson(_textToJson),
+      _refusing('why'),
+    );
   });
 }

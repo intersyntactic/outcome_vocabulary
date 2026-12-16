@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0
+
+- **Breaking:** depends on `checked_json` ^0.7.1. `Outcome.toJson` returns
+  a `JsonObject` whose keys are sorted, and it now refuses, with a
+  `JsonFieldException` at the field's path, a why or an output holding a
+  lone surrogate, a noncharacter, or a whole number from 2^53 to 1e21.
+  It refuses rather than replaces: whoever turned a program's text into
+  the outcome knows whether replacing is safe.
+- **Breaking:** `readOutcomeOfProposedAction` reads a body `checked_json`
+  0.7 refuses to decode as no answer to a proposal (null).
+- Depends on `is_node_vocabulary` ^0.1.0 for `EntryId`, in place of
+  `is_shapes`.
+
 ## 0.4.1
 
 - Adds `outcomeOfProposedActionToJson` and `readOutcomeOfProposedAction`,

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:is_outcome_vocabulary/is_outcome_vocabulary.dart';
-import 'package:is_shapes/is_shapes.dart';
+import 'package:is_node_vocabulary/is_node_vocabulary.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -37,5 +37,12 @@ void main() {
       );
     }
     expect(readOutcomeOfProposedAction('not json'), isNull);
+    expect(
+      readOutcomeOfProposedAction(
+        '{"proposed":"${id.hex}","result":"\\uFDD0"}',
+      ),
+      isNull,
+      reason: 'a noncharacter',
+    );
   });
 }

@@ -34,8 +34,7 @@ bool _allowedPackage(String name) =>
     const {
       'checked_json',
       'is_content_id',
-      'is_logbook_format',
-      'is_annotation_shapes',
+      'is_unicode_text',
     }.contains(name);
 
 bool _allowed(String target) {

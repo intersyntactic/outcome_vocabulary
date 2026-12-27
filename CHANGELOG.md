@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+- **Breaking:** `WhatWouldFixIt` has a fourth case, `getApproval`: the
+  action needs a person's approval it doesn't have, so get it, then propose
+  the action again. A switch over the enum must handle it, and a 0.5 reader
+  refuses an outcome that has it.
+
 ## 0.5.1
 
 - Adds `outcomeOfTake`: what a driver's take reads as. Its recorded

@@ -76,7 +76,12 @@ enum WhatWouldFixIt {
 
   /// The request itself, which would fail the same way however often it
   /// was sent.
-  changeRequest('changeRequest');
+  changeRequest('changeRequest'),
+
+  /// A person's approval, which the action needs and doesn't have: get it,
+  /// then propose the action again. Proposed again without one, it fails the
+  /// same way.
+  getApproval('getApproval');
 
   const WhatWouldFixIt(this.wire);
 

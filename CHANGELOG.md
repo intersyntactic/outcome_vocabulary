@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1
+
+- Adds `outcomeOfTake`: what a driver's take reads as. Its recorded
+  outcome when there is one; with none, a `StoppedPartway` with what was
+  done unknown once its trajectory has closed (it may have run), and null
+  while the trajectory is open.
+
 ## 0.5.0
 
 - **Breaking:** depends on `checked_json` ^0.7.1. `Outcome.toJson` returns

@@ -1,6 +1,8 @@
 import 'package:checked_json/checked_json.dart';
 import 'package:is_node_vocabulary/is_node_vocabulary.dart';
 
+import 'outcome.dart';
+
 /// The body of an outcome-of-proposed-action logbook entry, which keeps
 /// what an action an agent loop proposed came to: what it ran to, or why it
 /// was refused. It answers the action-proposed-by-agent-loop logbook entry
@@ -40,3 +42,22 @@ Object? outcomeOfProposedActionToJson(EntryId proposed, Object? resultAsJson) =>
     _ => null,
   };
 }
+
+/// What a driver's take of an allowed action came to, as anyone reading the
+/// logbook reads it: [recorded], the outcome entry after the take, whenever
+/// there is one. With none, a take on a closed trajectory reads as a run
+/// that may have run, with what it did unknown: no program is bound to
+/// answer it once its trajectory has closed. An outcome the logbook takes
+/// later still reads as itself. While the trajectory is open its driver may
+/// still answer, so it is null.
+Outcome<O>? outcomeOfTake<O extends Object>(
+  Outcome<O>? recorded, {
+  required bool trajectoryClosed,
+}) => recorded ?? (trajectoryClosed ? _takeUnansweredAtClose : null);
+
+const _takeUnansweredAtClose = StoppedPartway<Never>(
+  why:
+      'its trajectory closed before the driver that took it said what ran, '
+      'so it may have run',
+  done: null,
+);

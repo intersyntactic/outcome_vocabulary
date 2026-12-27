@@ -83,6 +83,15 @@ void main() {
   });
 
   group('whatWouldFixIt', () {
+    test('each fix is written under the name readers know it by', () {
+      expect(WhatWouldFixIt.values.map((fix) => fix.wire), [
+        'wait',
+        'changeSetup',
+        'changeRequest',
+        'getApproval',
+      ]);
+    });
+
     test('round-trips on NothingRan', () {
       final json = const NothingRan(
         'rate limited',

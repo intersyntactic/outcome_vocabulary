@@ -3,7 +3,7 @@ description: >-
   What became of an action: it ran, nothing ran, or it stopped partway,
   with its strict JSON, and the logbook entry body that keeps the outcome
   of an action an agent loop proposed.
-version: 0.5.0
+version: 0.5.1
 repository: https://github.com/intersyntactic/outcome_vocabulary
 
 environment:
